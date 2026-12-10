@@ -26,6 +26,9 @@ type Merger struct {
 // current dictionary up front.
 func NewMerger(dest Profiles) *Merger {
 	dest.getState().AssertMutable()
+	// The merge keeps index 0 of every table as "not set" and never copies the
+	// zero entries of the source, so an empty destination must hold its own.
+	ensureProfilesDictionaryZeroEntries(dest.Dictionary())
 	return &Merger{
 		dest: dest,
 		mi:   newMergeIndex(dest.Dictionary()),
@@ -50,4 +53,34 @@ func (m *Merger) Merge(src Profiles) error {
 	src.MarkReadOnly()
 
 	return nil
+}
+
+// ensureProfilesDictionaryZeroEntries adds the zero value at index 0 of every
+// empty dictionary table, so that the dictionary carries every table as
+// required by profiles.proto. Appending to an empty table shifts no index.
+//
+// Upstream has this as otlp.EnsureProfilesDictionaryZeroEntries (92039506),
+// but that lives in the pdata module, which this fork does not replace.
+func ensureProfilesDictionaryZeroEntries(dict ProfilesDictionary) {
+	if dict.MappingTable().Len() == 0 {
+		dict.MappingTable().AppendEmpty()
+	}
+	if dict.LocationTable().Len() == 0 {
+		dict.LocationTable().AppendEmpty()
+	}
+	if dict.FunctionTable().Len() == 0 {
+		dict.FunctionTable().AppendEmpty()
+	}
+	if dict.LinkTable().Len() == 0 {
+		dict.LinkTable().AppendEmpty()
+	}
+	if dict.StringTable().Len() == 0 {
+		dict.StringTable().Append("")
+	}
+	if dict.AttributeTable().Len() == 0 {
+		dict.AttributeTable().AppendEmpty()
+	}
+	if dict.StackTable().Len() == 0 {
+		dict.StackTable().AppendEmpty()
+	}
 }
