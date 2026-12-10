@@ -1028,3 +1028,32 @@ func assertNoDuplicateDictEntries(t *testing.T, d ProfilesDictionary) {
 		}
 	}
 }
+
+func TestMergeTo_IntoEmptyProfilesKeepsZeroEntries(t *testing.T) {
+	r := rand.New(rand.NewPCG(7, 0))
+	src := newRandomProfiles(r, "src", 6)
+	origSrcAttrs := collectResourceAttrs(src)
+
+	dst := NewProfiles()
+	require.NoError(t, src.MergeTo(dst))
+
+	// A merged profiles holds the zero entry of every table, so that unset
+	// indices keep meaning "not set".
+	dict := dst.Dictionary()
+	assert.Empty(t, dict.StringTable().At(0))
+	assert.Positive(t, dict.MappingTable().Len())
+	assert.Positive(t, dict.LocationTable().Len())
+	assert.Positive(t, dict.FunctionTable().Len())
+	assert.Positive(t, dict.LinkTable().Len())
+	assert.Positive(t, dict.AttributeTable().Len())
+	assert.Positive(t, dict.StackTable().Len())
+	assertSampleDictAttr(t, dst, "src-attr-key", "dict-attr-src")
+
+	// The merged result is accepted when it is sent and received.
+	buf, err := (&ProtoMarshaler{}).MarshalProfiles(dst)
+	require.NoError(t, err)
+	got, err := (&ProtoUnmarshaler{}).UnmarshalProfiles(buf)
+	require.NoError(t, err)
+	assert.Equal(t, origSrcAttrs, collectResourceAttrs(got))
+	assertSampleDictAttr(t, got, "src-attr-key", "dict-attr-src")
+}
