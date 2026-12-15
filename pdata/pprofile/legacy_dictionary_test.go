@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"go.opentelemetry.io/collector/pdata/pcommon"
+	"go.opentelemetry.io/collector/pdata/pprofile/internal/dictrepair"
 )
 
 func TestUnmarshalProfilesRepairsLegacyDictionary(t *testing.T) {
@@ -77,11 +78,11 @@ func TestUnmarshalProfilesRepairsLegacyDictionary(t *testing.T) {
 		assert.Equal(t, "checkout", serviceName.Str())
 	})
 
-	t.Run("rejects a reference to the original table length", func(t *testing.T) {
+	t.Run("leaves a reference to the original table length out of range", func(t *testing.T) {
 		sample.SetStackIndex(int32(dict.StackTable().Len()))
-		buf, err := marshaler.MarshalProfiles(profiles)
-		require.NoError(t, err)
-		_, err = unmarshaler.UnmarshalProfiles(buf)
-		require.Error(t, err)
+		dictrepair.Repair(profiles.getOrig())
+		assert.GreaterOrEqual(t, int(sample.StackIndex()), dict.StackTable().Len())
+		assert.Equal(t, "/usr/bin/app", dict.StringTable().At(int(mapping.FilenameStrindex())))
+		assert.Equal(t, "process.executable.build_id.gnu", dict.StringTable().At(0))
 	})
 }

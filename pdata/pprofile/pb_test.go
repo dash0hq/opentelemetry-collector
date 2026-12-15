@@ -73,7 +73,14 @@ func TestProtoSizer(t *testing.T) {
 	marshaler := &ProtoMarshaler{}
 	td := NewProfiles()
 	td.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles().AppendEmpty()
-	td.Dictionary().StringTable().Append("", "foobar")
+	dict := td.Dictionary()
+	dict.MappingTable().AppendEmpty()
+	dict.LocationTable().AppendEmpty()
+	dict.FunctionTable().AppendEmpty()
+	dict.LinkTable().AppendEmpty()
+	dict.StringTable().Append("", "foobar")
+	dict.AttributeTable().AppendEmpty()
+	dict.StackTable().AppendEmpty()
 
 	size := marshaler.ProfilesSize(td)
 
@@ -148,6 +155,13 @@ func generateProfiles(tb testing.TB, resourceCount, scopeCount, profileCount, sa
 	dict.StringTable().Append("nanoseconds")
 	dict.StringTable().Append("samples")
 	dict.StringTable().Append("count")
+
+	for range 99 {
+		dict.StackTable().AppendEmpty().LocationIndices().Append(0)
+	}
+	for i := range 9 {
+		dict.AttributeTable().AppendEmpty().Value().SetInt(int64(i + 1))
+	}
 
 	// Generate resource profiles
 	for r := range resourceCount {

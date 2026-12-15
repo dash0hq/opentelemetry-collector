@@ -315,7 +315,14 @@ func (f fakeProfilesServer) Export(_ context.Context, request ExportRequest) (Ex
 
 func generateProfilesRequest() ExportRequest {
 	td := pprofile.NewProfiles()
-	td.Dictionary().StringTable().Append("")
+	dict := td.Dictionary()
+	dict.MappingTable().AppendEmpty()
+	dict.LocationTable().AppendEmpty()
+	dict.FunctionTable().AppendEmpty()
+	dict.LinkTable().AppendEmpty()
+	dict.StringTable().Append("")
+	dict.AttributeTable().AppendEmpty()
+	dict.StackTable().AppendEmpty()
 	td.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles().AppendEmpty()
 	return NewExportRequestFromProfiles(td)
 }
