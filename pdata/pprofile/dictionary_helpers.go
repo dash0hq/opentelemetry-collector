@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/collector/pdata/internal"
 	"go.opentelemetry.io/collector/pdata/internal/otlp"
 	"go.opentelemetry.io/collector/pdata/pcommon"
+	"go.opentelemetry.io/collector/pdata/pprofile/internal/dictrepair"
 )
 
 // mapKeyValues returns the underlying KeyValue slice of a pcommon.Map.
@@ -18,6 +19,7 @@ func mapKeyValues(m pcommon.Map) []internal.KeyValue {
 // and resolves any string_value_ref and key_ref to their actual string values.
 // This ensures the pdata API works transparently with referenced strings.
 func resolveProfilesReferences(profiles Profiles) error {
+	dictrepair.Repair(profiles.getOrig())
 	return otlp.ResolveProfilesReferences(profiles.getOrig())
 }
 
