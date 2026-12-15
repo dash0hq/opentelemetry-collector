@@ -15,6 +15,7 @@ import (
 	"go.opentelemetry.io/collector/pdata/internal/otelgrpc"
 	"go.opentelemetry.io/collector/pdata/internal/otlp"
 	"go.opentelemetry.io/collector/pdata/pprofile"
+	"go.opentelemetry.io/collector/pdata/pprofile/internal/dictrepair"
 )
 
 // GRPCClient is the client API for OTLP-GRPC Profiles service.
@@ -103,6 +104,7 @@ type rawProfilesServer struct {
 
 func (s rawProfilesServer) Export(ctx context.Context, request *internal.ExportProfilesServiceRequest) (*internal.ExportProfilesServiceResponse, error) {
 	otlp.MigrateProfiles(request.ResourceProfiles)
+	dictrepair.Repair(request)
 	if err := otlp.ResolveProfilesReferences(request); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
